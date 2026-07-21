@@ -174,6 +174,30 @@ export class Board {
     this.container.querySelector('.move-arrow')?.remove();
   }
 
+  /**
+   * Puur visuele zet voor demo's (bijv. de pionnenrace): verschuift het
+   * stuk-element zonder de schaakstelling aan te passen. Bij de volgende
+   * puzzel wordt het bord toch opnieuw getekend.
+   */
+  async demoMove(from, to) {
+    await this.animateMove(from, to);
+    const piece = this.cell(from)?.querySelector('.piece');
+    const target = this.cell(to);
+    if (piece && target) {
+      target.querySelector('.piece')?.remove();
+      target.appendChild(piece);
+    }
+  }
+
+  /** Laat een pion op dit veld in een dame veranderen (met een plopje). */
+  promoteVisual(square, color) {
+    const piece = this.cell(square)?.querySelector('.piece');
+    if (piece) {
+      piece.innerHTML = pieceSvg('q', color);
+      piece.classList.add('promoted');
+    }
+  }
+
   /** Schuif een stuk zichtbaar van a naar b (voor de zet van de tegenstander). */
   async animateMove(from, to, ms = 900) {
     const fromCell = this.cell(from), toCell = this.cell(to);

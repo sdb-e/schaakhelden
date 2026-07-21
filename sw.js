@@ -2,7 +2,7 @@
 // HTTPS wordt aangeboden (bijv. GitHub Pages). Via gewoon http op het
 // thuisnetwerk doet de browser niets met dit bestand — dat is oké.
 // Nieuwe versie uitbrengen? Verhoog het nummer hieronder.
-const CACHE = 'schaakhelden-v2';
+const CACHE = 'schaakhelden-v3';
 
 const FILES = [
   '.',

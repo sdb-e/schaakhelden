@@ -19,10 +19,15 @@ const LEVEL_DEFS = [
     match: (t, r) => t.includes('mateIn1') && r <= 900 },
   { id: 'vork',       title: 'Vorkjes prikken',  emoji: '🍴', intro: 'fork',
     match: (t, r) => t.includes('fork') && t.includes('short') && r <= 1400 },
+  { id: 'pionnenrace', title: 'Pionnenrace',     emoji: '🏁', intro: 'promote',
+    match: (t, r) => (t.includes('promotion') || t.includes('advancedPawn')) && t.includes('short') && r <= 1200 },
   { id: 'mat1-plus',  title: 'Mat in één — pro', emoji: '🦸', intro: 'mate1',
     match: (t, r) => t.includes('mateIn1') && r > 900 && r <= 1600 },
   { id: 'redden',     title: 'Stukken redden',   emoji: '🛟', intro: 'defend',
-    match: (t, r) => t.includes('defensiveMove') && t.includes('short') && r <= 1500 },
+    // géén promotie/pionnenrace-puzzels: die horen bij het race-level,
+    // anders is "red je stuk" niet meer te volgen voor een kind
+    match: (t, r) => t.includes('defensiveMove') && t.includes('short') && r <= 1500 &&
+                     !t.includes('promotion') && !t.includes('advancedPawn') },
   { id: 'mat2',       title: 'Mat in twee',      emoji: '🏆', intro: 'mate2',
     match: (t, r) => t.includes('mateIn2') && r <= 1400 },
 ];
@@ -37,13 +42,13 @@ function handleLine(line) {
   // PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
   const cols = line.split(',');
   if (cols.length < 8) return;
-  const [, fen, moves, ratingS, , popS, playsS, themes] = cols;
+  const [id, fen, moves, ratingS, , popS, playsS, themes] = cols;
   const rating = +ratingS, pop = +popS, plays = +playsS;
   // Alleen bewezen goede puzzels: vaak gespeeld en hoog gewaardeerd.
   if (plays < 300 || pop < 85) return;
   for (let i = 0; i < LEVEL_DEFS.length; i++) {
     if (LEVEL_DEFS[i].match(themes, rating)) {
-      buckets[i].push({ fen, moves, rating });
+      buckets[i].push({ id, fen, moves, rating, themes });
       break;
     }
   }

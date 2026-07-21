@@ -97,7 +97,11 @@ export class PuzzleEngine {
       if (isAltMate || this.index >= this.moves.length) {
         this.solved = true;
         this.board.locked = true;
-        this.hooks.onSolved?.();
+        // Eindigt de puzzel met een pion die niet meer te stoppen is?
+        // Dan spelen we de race uit, zodat het kind de dame ziet verschijnen.
+        const plan = isAltMate ? null : this._racePlan();
+        this.hooks.onSolved?.({ willRace: !!plan });
+        if (plan) await this._playRaceDemo(plan);
       } else {
         this.hooks.onCorrect?.();
         this.board.locked = true;
@@ -116,6 +120,72 @@ export class PuzzleEngine {
       this.hooks.onWrong?.();
       this.board.locked = false;
     }
+  }
+
+  /**
+   * Kijk of de laatste spelerzet een pion was die onhoudbaar gaat
+   * promoveren: vrije baan, tegenstander heeft alleen koning+pionnen,
+   * de koning staat buiten "het vierkant" en geen pion kan hem slaan.
+   */
+  _racePlan() {
+    const hist = this.chess.history({ verbose: true });
+    const last = hist[hist.length - 1];
+    if (!last || last.piece !== 'p' || last.color !== this.playerColor) return null;
+    const file = last.to[0], rank = +last.to[1];
+    const dir = last.color === 'w' ? 1 : -1;
+    const promoRank = last.color === 'w' ? 8 : 1;
+    const steps = Math.abs(promoRank - rank);
+    if (steps === 0 || steps > 5) return null;
+
+    // Vrije baan tot de overkant?
+    const path = [];
+    for (let r = rank + dir; r !== promoRank + dir; r += dir) {
+      const sq = file + r;
+      if (this.chess.get(sq)) return null;
+      path.push(sq);
+    }
+
+    const opp = last.color === 'w' ? 'b' : 'w';
+    let kingSq = null;
+    for (const row of this.chess.board()) {
+      for (const p of row) {
+        if (!p || p.color !== opp) continue;
+        if (p.type !== 'p' && p.type !== 'k') return null; // stukken kunnen ingrijpen
+        if (p.type === 'k') kingSq = p.square;
+      }
+    }
+    if (!kingSq) return null;
+    // Vierkant-regel: kan de koning de pion nog inhalen?
+    const kdist = Math.max(
+      Math.abs(kingSq.charCodeAt(0) - file.charCodeAt(0)),
+      Math.abs(+kingSq[1] - promoRank),
+    );
+    if (kdist <= steps) return null;
+    // Kan een vijandelijke pion hem onderweg slaan?
+    for (const sq of path) {
+      const r = +sq[1];
+      for (const df of [-1, 1]) {
+        const f = String.fromCharCode(sq.charCodeAt(0) + df);
+        if (f < 'a' || f > 'h') continue;
+        const guard = this.chess.get(f + (r + dir));
+        if (guard && guard.color === opp && guard.type === 'p') return null;
+      }
+    }
+    return { from: last.to, path, color: last.color };
+  }
+
+  /** Speel de pionnenrace uit: stapje voor stapje naar de overkant, dame! */
+  async _playRaceDemo(plan) {
+    this.board.locked = true;
+    await sleep(1300);
+    let cur = plan.from;
+    for (const sq of plan.path) {
+      await this.board.demoMove(cur, sq);
+      cur = sq;
+      await sleep(280);
+    }
+    this.board.promoteVisual(cur, plan.color);
+    this.hooks.onRaceFinished?.();
   }
 
   /** Hulpje: eerst het stuk laten zien, daarna het doelveld. */

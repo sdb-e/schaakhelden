@@ -2,18 +2,19 @@
 import { Board } from './board.js';
 import { PuzzleEngine } from './puzzle-engine.js';
 import { LEVELS } from './puzzles.js';
-import { DIALOGUE, initDialogue, playVariant, playDialogue } from './feedback.js';
+import { DIALOGUE, initDialogue, playVariant, playDialogue, explainLines } from './feedback.js';
 import { SPRITES } from './characters.js';
 import { sfx } from './sound.js';
 
 // ---- Thema en titel per level (los van de gegenereerde puzzeldata) ----
 const LEVEL_SKIN = {
-  'slaan':     { title: 'Snoepjes snaaien', icon: '\u{1F36C}', theme: 'snoep' },
-  'mat1':      { title: 'Mat in het park',  icon: '\u{1F333}', theme: 'park' },
-  'vork':      { title: 'Vorkjes prikken',  icon: '\u{1F374}', theme: 'park' },
-  'mat1-plus': { title: 'Eenhoorn-mat',     icon: '\u{1F984}', theme: 'unicorn' },
-  'redden':    { title: 'Red de stukken',   icon: '\u{1F6DF}', theme: 'unicorn' },
-  'mat2':      { title: 'Spookhuis-mat',    icon: '\u{1F47B}', theme: 'spookhuis' },
+  'slaan':       { title: 'Snoepjes snaaien', icon: '\u{1F36C}', theme: 'snoep' },
+  'mat1':        { title: 'Mat in het park',  icon: '\u{1F333}', theme: 'park' },
+  'vork':        { title: 'Vorkjes prikken',  icon: '\u{1F374}', theme: 'park' },
+  'pionnenrace': { title: 'Pionnenrace',      icon: '\u{1F3C1}', theme: 'snoep' },
+  'mat1-plus':   { title: 'Eenhoorn-mat',     icon: '\u{1F984}', theme: 'unicorn' },
+  'redden':      { title: 'Red de stukken',   icon: '\u{1F6DF}', theme: 'unicorn' },
+  'mat2':        { title: 'Spookhuis-mat',    icon: '\u{1F47B}', theme: 'spookhuis' },
 };
 const skin = (level) => LEVEL_SKIN[level.id] || { title: level.title, icon: level.emoji, theme: 'park' };
 
@@ -25,6 +26,7 @@ const TASKS = {
   fork: 'Val 2 stukken tegelijk aan!',
   defend: 'Red je stuk!',
   mate2: 'Zet schaakmat in 2 zetten!',
+  promote: 'Ren met je pion naar de overkant!',
   default: 'Vind de beste zet!',
 };
 
@@ -36,7 +38,7 @@ const UNLOCKS = {
 
 // Indeling van het keuzescherm: losse avonturen + het mat-pad.
 const SECTIONS = [
-  { title: 'Puzzel-avonturen', ids: ['slaan', 'vork', 'redden'] },
+  { title: 'Puzzel-avonturen', ids: ['slaan', 'vork', 'pionnenrace', 'redden'] },
   { title: 'Het schaakmat-pad', ids: ['mat1', 'mat1-plus', 'mat2'], steps: true },
 ];
 function lockInfo(level) {
@@ -195,15 +197,22 @@ const engine = new PuzzleEngine(board, {
     setStage([SPRITES.surprisedEleanor], 'wiggle');
     playVariant(DIALOGUE.wrong);
   },
-  onSolved: () => {
+  onSolved: ({ willRace } = {}) => {
     markSolved(currentLevel.id, currentIdx);
     sfx.solved();
     confetti();
     setStage([SPRITES.jumpUp], 'celebrate');
     const allDone = solvedSet(currentLevel.id).size === currentLevel.puzzles.length;
-    playVariant(allDone ? DIALOGUE.levelDone : DIALOGUE.solved);
+    if (willRace) playVariant(DIALOGUE.solvedRace);
+    else playVariant(allDone ? DIALOGUE.levelDone : DIALOGUE.solved);
     renderProgressDots();
     document.getElementById('btn-next').hidden = false;
+    document.getElementById('btn-explain').hidden = false;
+  },
+  onRaceFinished: () => {
+    sfx.solved();
+    confetti();
+    playVariant(DIALOGUE.raceDone);
   },
 });
 
@@ -222,6 +231,7 @@ function loadPuzzle() {
   document.getElementById('puzzle-title').textContent = skin(currentLevel).title;
   document.getElementById('task-text').textContent = TASKS[currentLevel.intro] || TASKS.default;
   document.getElementById('btn-next').hidden = true;
+  document.getElementById('btn-explain').hidden = true;
   renderProgressDots();
   engine.load(currentLevel.puzzles[currentIdx]);
 }
@@ -229,14 +239,21 @@ function loadPuzzle() {
 function renderProgressDots() {
   const el = document.getElementById('puzzle-progress');
   const s = solvedSet(currentLevel.id);
+  const puzzle = currentLevel.puzzles[currentIdx];
   el.innerHTML =
     `<span class="progress-count">⭐ ${s.size} / ${currentLevel.puzzles.length}</span>` +
-    `<span class="progress-nr">puzzel ${currentIdx + 1}</span>`;
+    `<span class="progress-nr">puzzel ${currentIdx + 1}${puzzle.id ? ` · ${puzzle.id}` : ''}</span>`;
 }
 
 document.getElementById('btn-next').addEventListener('click', () => {
   currentIdx = (currentIdx + 1) % currentLevel.puzzles.length;
   loadPuzzle();
+});
+
+// 💡 Waarom?-knop: Eleanor legt uit hoe de puzzel in elkaar zat.
+document.getElementById('btn-explain').addEventListener('click', () => {
+  setStage([SPRITES.pointing]);
+  playDialogue(explainLines(currentLevel.puzzles[currentIdx]));
 });
 
 document.getElementById('btn-hint').addEventListener('click', () => {

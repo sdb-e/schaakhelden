@@ -56,6 +56,12 @@ export const DIALOGUE = {
       [W('Twee zetten? Dat zijn er heel veel!'), E('Eerst de ene, dan de andere. Stap voor stap!')],
       [E('Denk eerst: wat doet de tegenstander terug?'), W('Ik zou gewoon weglopen!')],
     ],
+    promote: [
+      [E('Als een pion de overkant haalt, wordt hij een DAME!'), W('Rennen pionnetje, rennen!')],
+      [W('Waarom rent die pion zo hard?'), E('Aan de overkant mag hij een dame worden!')],
+      [E('Kijk of jouw pion de race kan winnen!'), W('Klaar voor de start... af!')],
+      [W('Kan de koning hem nog pakken?'), E('Niet als hij te ver weg staat. Tel maar mee!')],
+    ],
     default: [[E('Vind de beste zet!')]],
   },
 
@@ -116,7 +122,61 @@ export const DIALOGUE = {
     [W('ALLES opgelost?! Dat is super veel!'), E('Tijd voor een nieuw avontuur!')],
     [E('Het hele avontuur is af. Wat knap!'), W('Feestje! Met taart! Toch?')],
   ],
+
+  // Als de oplossing een pionnenrace inluidt: eerst dit, dan speelt het
+  // spel de race vanzelf uit, en daarna raceDone.
+  solvedRace: [
+    [E('Goed zo! En kijk nu wat jouw pion gaat doen...')],
+    [W('Yes! En nu... RENNEN pionnetje!')],
+  ],
+  raceDone: [
+    [W('WOW! Hij is een DAME geworden!'), E('Niemand kon hem meer inhalen. Ster verdiend!')],
+    [E('Zie je? De overkant gehaald: een dame!'), W('Die pion is nu de baas van het bord!')],
+  ],
 };
+
+// ===== Eleanor legt uit waarom de puzzel werkt (💡 Waarom?-knop) =====
+// Gebaseerd op de Lichess-thema's die bij elke puzzel horen.
+const THEME_EXPLAIN = {
+  hangingPiece: 'Er stond een stuk helemaal alleen, zonder beschermer. Dat mag je gratis pakken!',
+  fork: 'Dit was een vorkje: één zet die twee stukken tegelijk aanvalt. Er kan er maar één ontsnappen!',
+  pin: 'Een stuk zat vastgeplakt: als het beweegt, staat er iets belangrijkers achter in gevaar.',
+  skewer: 'Een spiesje! Het grote stuk moest opzij, en daarachter stond nog iets lekkers.',
+  mateIn1: 'De koning kon nergens meer heen en niemand kon helpen: schaakmat in één zet!',
+  mateIn2: 'Twee zetten vooruit gedacht: eerst de val opzetten, dan klapt hij dicht. Mat!',
+  backRankMate: 'De koning zat opgesloten achter zijn eigen pionnen. De achterste rij was de val!',
+  smotheredMate: 'De koning werd ingesloten door zijn eigen stukken, en het paard maakte het af!',
+  doubleCheck: 'Dubbel schaak: twee stukken vielen tegelijk aan. Wegrennen is dan de enige optie!',
+  promotion: 'De pion haalde de overkant en werd een dame. Van klein naar de sterkste!',
+  advancedPawn: 'Die pion was al zó ver: niemand kon hem nog inhalen op weg naar de overkant.',
+  discoveredAttack: 'Een aftrekaanval: één stuk stapte opzij, en daarachter kwam een aanval tevoorschijn!',
+  deflection: 'De bewaker werd weggelokt. Toen hij weg was, kon jij toeslaan!',
+  attraction: 'De koning werd naar een gevaarlijk veld gelokt... en toen zat hij in de val.',
+  capturingDefender: 'Eerst de beschermer uitschakelen, dan het stuk pakken dat hij bewaakte.',
+  trappedPiece: 'Dat stuk kon geen kant meer op. Opgesloten! En toen kon jij het pakken.',
+  exposedKing: 'De koning stond te bloot, zonder pionnen om zich te verstoppen. Daar profiteerde jij van!',
+  sacrifice: 'Je gaf iets weg... maar kreeg er iets veel beters voor terug. Slim ruilen!',
+  defensiveMove: 'Soms is verdedigen de beste zet: eerst je eigen stuk in veiligheid brengen.',
+  endgame: 'In het eindspel doen kleine dingen er heel veel toe: elke pion telt!',
+  zugzwang: 'De tegenstander MOEST een zet doen, maar elke zet maakte het erger. Gemeen hè?',
+  quietMove: 'Geen slaan, geen schaak: een stille zet die stiekem alles klaarzet.',
+  xRayAttack: 'Je stuk keek dwars door een ander stuk heen naar het doel erachter!',
+  interference: 'Er kwam een stuk tussen twee helpers in staan, zodat ze elkaar niet meer konden redden.',
+};
+
+/** Bouw Eleanors uitleg voor deze puzzel (max 3 thema-uitlegjes). */
+export function explainLines(puzzle) {
+  const lines = [];
+  for (const t of (puzzle.themes || '').split(' ')) {
+    if (THEME_EXPLAIN[t]) lines.push(E(THEME_EXPLAIN[t]));
+    if (lines.length >= 3) break;
+  }
+  if (lines.length === 0) {
+    lines.push(E('Deze puzzel draaide om goed kijken: welke zet levert het meeste op?'));
+  }
+  lines.push(W('Ooooh! Nu snap ik het ook!'));
+  return lines;
+}
 
 // ---- Dialoogbox met typmachine-effect ----
 // Elke volgende zin komt pas na een tik op de dialoogbox (zoals in Stardew).
