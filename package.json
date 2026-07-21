@@ -1,0 +1,19 @@
+{
+  "name": "schaakhelden",
+  "version": "1.0.0",
+  "description": "Schattig schaakpuzzelspel voor kinderen (tablet)",
+  "scripts": {
+    "start": "node server.js",
+    "puzzels": "node tools/extract-puzzles.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "devDependencies": {
+    "jimp": "^1.6.1"
+  }
+}
